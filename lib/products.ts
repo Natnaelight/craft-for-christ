@@ -1,7 +1,13 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma } from "../generated/prisma/client";
 import { prisma } from "./prisma";
-import { CACHE_TAGS, compareSizes, type Audience } from "./catalog";
+import {
+  CACHE_TAGS,
+  compareSizes,
+  imagesForColor,
+  type Audience,
+  type GalleryImage,
+} from "./catalog";
 import type { ProductFilters } from "./validation";
 
 // ---------- Shapes of the data our pages will receive ----------
@@ -19,8 +25,8 @@ export type ProductSummary = {
   hasPriceRange: boolean; // true if some sizes cost more
   inStock: boolean; // true if any variant has stock available
   featured: boolean;
-  imageUrl: string | null;
-  imageAlt: string;
+  image: GalleryImage | null; // main photo for cards
+  hoverImage: GalleryImage | null; // shown when hovering a card
   colors: Swatch[];
 };
 
@@ -36,7 +42,7 @@ export type VariantInfo = {
 
 export type ProductDetail = ProductSummary & {
   description: string;
-  images: { url: string; alt: string }[];
+  images: GalleryImage[]; // the full gallery
   variants: VariantInfo[];
   sizes: string[]; // in the correct display order
 };
@@ -46,7 +52,7 @@ export type ProductDetail = ProductSummary & {
 const summaryInclude = {
   category: true,
   variants: { orderBy: { color: "asc" } },
-  images: { orderBy: { position: "asc" }, take: 1 },
+  images: { orderBy: { position: "asc" } },
 } satisfies Prisma.ProductInclude;
 
 type SummaryRow = Prisma.ProductGetPayload<{ include: typeof summaryInclude }>;
@@ -54,6 +60,14 @@ type SummaryRow = Prisma.ProductGetPayload<{ include: typeof summaryInclude }>;
 // A variant uses its own price if it has one, otherwise the product's price.
 function effectivePrice(productPrice: number, override: number | null): number {
   return override ?? productPrice;
+}
+
+function toPhotos(row: SummaryRow): GalleryImage[] {
+  return row.images.map((i) => ({
+    publicId: i.publicId,
+    alt: i.alt || row.name,
+    color: i.color,
+  }));
 }
 
 function toSummary(row: SummaryRow): ProductSummary {
@@ -72,7 +86,8 @@ function toSummary(row: SummaryRow): ProductSummary {
     }
   }
 
-  const image = row.images[0];
+  // Cards show the photos of the first color
+  const cardPhotos = imagesForColor(toPhotos(row), colors[0]?.name);
 
   return {
     id: row.id,
@@ -85,8 +100,8 @@ function toSummary(row: SummaryRow): ProductSummary {
     hasPriceRange,
     inStock: row.variants.some((v) => v.stock - v.reserved > 0),
     featured: row.featured,
-    imageUrl: image?.url ?? null,
-    imageAlt: image?.alt || row.name,
+    image: cardPhotos[0] ?? null,
+    hoverImage: cardPhotos[1] ?? null,
     colors,
   };
 }
@@ -113,25 +128,81 @@ export async function getCategories() {
   });
 }
 
-export async function getProducts(
+// ---------- Search and listing ----------
+
+// "black  Hoodie" -> ["black", "Hoodie"]  (at most 5 words)
+function searchWords(q: string | undefined): string[] {
+  return q ? q.split(" ").filter(Boolean).slice(0, 5) : [];
+}
+
+// Matches one word against name, description, category name, or a variant color.
+// A word ending in "s" (longer than 3 letters) also tries the singular,
+// so "hoodies" finds "Hoodie".
+function wordMatch(word: string): Prisma.ProductWhereInput {
+  const patterns =
+    word.length > 3 && word.endsWith("s") ? [word, word.slice(0, -1)] : [word];
+  return {
+    OR: patterns.flatMap((p) => [
+      { name: { contains: p, mode: "insensitive" as const } },
+      { description: { contains: p, mode: "insensitive" as const } },
+      { category: { name: { contains: p, mode: "insensitive" as const } } },
+      {
+        variants: {
+          some: { color: { contains: p, mode: "insensitive" as const } },
+        },
+      },
+    ]),
+  };
+}
+
+// The real work. Not cached by itself: the two functions below decide that.
+async function findProducts(
   filters: ProductFilters,
 ): Promise<ProductSummary[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(CACHE_TAGS.products);
+  const words = searchWords(filters.q);
 
   const rows = await queryProducts({
     ...(filters.category ? { category: { slug: filters.category } } : {}),
     ...(filters.audience ? { audience: filters.audience } : {}),
+    ...(words.length ? { AND: words.map(wordMatch) } : {}),
   });
   const items = rows.map(toSummary);
 
-  // Price depends on variants, so we sort here. Fine for dozens of products.
-  if (filters.sort === "price-asc")
+  if (filters.sort === "price-asc") {
     items.sort((a, b) => a.fromPrice - b.fromPrice);
-  if (filters.sort === "price-desc")
+  } else if (filters.sort === "price-desc") {
     items.sort((a, b) => b.fromPrice - a.fromPrice);
-  return items; // "newest" is already the database order
+  } else if (words.length) {
+    // Searching with the default order: products whose NAME contains every word come first
+    const nameScore = (p: ProductSummary) =>
+      words.every((w) => p.name.toLowerCase().includes(w.toLowerCase()))
+        ? 0
+        : 1;
+    items.sort((a, b) => nameScore(a) - nameScore(b));
+  }
+  return items;
+}
+
+// Cached version, used only when there is NO search text
+async function getCatalog(filters: ProductFilters): Promise<ProductSummary[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CACHE_TAGS.products);
+
+  return findProducts(filters);
+}
+
+// The function the rest of the app calls. Its signature is unchanged.
+export async function getProducts(
+  filters: ProductFilters,
+): Promise<ProductSummary[]> {
+  if (filters.q) return findProducts(filters); // searches are live, never cached
+
+  // Build the cache key from only the fields that matter
+  const base: ProductFilters = { sort: filters.sort };
+  if (filters.category) base.category = filters.category;
+  if (filters.audience) base.audience = filters.audience;
+  return getCatalog(base);
 }
 
 export async function getFeaturedProducts(
@@ -154,11 +225,7 @@ export async function getProductBySlug(
 
   const row = await prisma.product.findFirst({
     where: { slug, active: true },
-    include: {
-      category: true,
-      variants: true,
-      images: { orderBy: { position: "asc" } },
-    },
+    include: summaryInclude,
   });
   if (!row) return null;
 
@@ -181,7 +248,7 @@ export async function getProductBySlug(
   return {
     ...toSummary(row),
     description: row.description,
-    images: row.images.map((i) => ({ url: i.url, alt: i.alt || row.name })),
+    images: toPhotos(row),
     variants,
     sizes,
   };

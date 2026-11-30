@@ -1,8 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import CloudImage from "@/components/CloudImage";
 import GarmentIcon from "@/components/GarmentIcon";
-import { AUDIENCE_LABELS, LOW_STOCK_THRESHOLD } from "@/lib/catalog";
+import {
+  AUDIENCE_LABELS,
+  LOW_STOCK_THRESHOLD,
+  imagesForColor,
+} from "@/lib/catalog";
 import { formatETB } from "@/lib/money";
 import type { ProductDetail } from "@/lib/products";
 
@@ -19,15 +24,19 @@ export default function ProductPurchase({
       variants.some((v) => v.color === c.name && v.available > 0),
     ) ?? colors[0];
 
-  // The only two things that change when the customer clicks
+  // The things that change when the customer clicks
   const [colorName, setColorName] = useState(startColor?.name ?? "");
   const [size, setSize] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  // Everything below is calculated from those two values
+  // Everything below is calculated from those values
   const color = colors.find((c) => c.name === colorName);
   const variantFor = (s: string) =>
     variants.find((v) => v.color === colorName && v.size === s);
   const selected = size ? variantFor(size) : undefined;
+
+  const gallery = imagesForColor(product.images, colorName);
+  const mainImage = gallery[Math.min(activeIndex, gallery.length - 1)];
 
   const price = selected?.price ?? product.fromPrice;
   const showFrom = !selected && product.hasPriceRange;
@@ -35,6 +44,7 @@ export default function ProductPurchase({
 
   function chooseColor(name: string) {
     setColorName(name);
+    setActiveIndex(0); // show the first photo of the new color
     // Keep the chosen size only if it is still in stock in the new color
     const stillAvailable =
       size !== null &&
@@ -65,18 +75,60 @@ export default function ProductPurchase({
 
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-      {/* Gallery: a placeholder until real photos arrive in Session 10 */}
-      <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-border/40 lg:sticky lg:top-24 lg:self-start">
-        <div className="absolute inset-0 flex items-center justify-center">
-          <GarmentIcon
-            type={product.categorySlug}
-            color={color?.hex ?? undefined}
-            className="w-4/5 transition-all duration-500"
-          />
+      {/* Gallery */}
+      <div className="lg:sticky lg:top-24 lg:self-start">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-border/40">
+          {mainImage ? (
+            <CloudImage
+              key={mainImage.publicId}
+              publicId={mainImage.publicId}
+              alt={mainImage.alt}
+              fill
+              priority
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <GarmentIcon
+                type={product.categorySlug}
+                color={color?.hex ?? undefined}
+                className="w-4/5 transition-all duration-500"
+              />
+            </div>
+          )}
+          <span className="absolute left-4 top-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-medium uppercase tracking-wider text-muted">
+            {AUDIENCE_LABELS[product.audience]}
+          </span>
         </div>
-        <span className="absolute left-4 top-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-medium uppercase tracking-wider text-muted">
-          {AUDIENCE_LABELS[product.audience]}
-        </span>
+
+        {gallery.length > 1 && (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {gallery.map((img, i) => (
+              <li key={img.publicId}>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex(i)}
+                  aria-label={`Show photo ${i + 1}`}
+                  aria-pressed={i === activeIndex}
+                  className={`relative block h-20 w-16 overflow-hidden rounded-lg border transition-opacity ${
+                    i === activeIndex
+                      ? "border-primary"
+                      : "border-border opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <CloudImage
+                    publicId={img.publicId}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Details and choices */}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCategories, getProducts } from "@/lib/products";
 import { AUDIENCES, AUDIENCE_LABELS } from "@/lib/catalog";
 import {
@@ -7,6 +8,7 @@ import {
   productsHref,
 } from "@/lib/validation";
 import ProductCard from "@/components/ProductCard";
+import SearchForm from "@/components/SearchForm";
 import ButtonLink from "@/components/ui/ButtonLink";
 import FilterChip from "./FilterChip";
 
@@ -37,10 +39,24 @@ export default async function ProductBrowser({ searchParams }: Props) {
     getCategories(),
     getProducts(filters),
   ]);
-  const hasFilters = Boolean(filters.category || filters.audience);
+  const hasFilters = Boolean(filters.q || filters.category || filters.audience);
 
   return (
     <div>
+      <div className="mb-8 max-w-xl">
+        <SearchForm
+          key={filters.q ?? ""}
+          id="search-page"
+          defaultValue={filters.q}
+          placeholder="Search hoodies, tees, sweaters, colors..."
+          preserve={{
+            category: filters.category,
+            audience: filters.audience,
+            sort: filters.sort !== "newest" ? filters.sort : undefined,
+          }}
+        />
+      </div>
+
       <div className="space-y-4">
         <FilterRow label="Category">
           <FilterChip
@@ -94,14 +110,23 @@ export default async function ProductBrowser({ searchParams }: Props) {
       <div className="mb-6 mt-8 flex items-center justify-between border-t border-border pt-5">
         <p className="text-sm text-muted" aria-live="polite">
           {products.length} {products.length === 1 ? "product" : "products"}
+          {filters.q && (
+            <>
+              {" "}
+              for{" "}
+              <span className="font-medium text-foreground">
+                &ldquo;{filters.q}&rdquo;
+              </span>
+            </>
+          )}
         </p>
         {hasFilters && (
-          <a
+          <Link
             href="/products"
             className="text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            Clear filters
-          </a>
+            Clear all
+          </Link>
         )}
       </div>
 
@@ -113,13 +138,17 @@ export default async function ProductBrowser({ searchParams }: Props) {
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-surface px-6 py-16 text-center">
-          <p className="font-heading text-2xl text-primary">Nothing here yet</p>
+          <p className="font-heading text-2xl text-primary">
+            {filters.q ? "No matches found" : "Nothing here yet"}
+          </p>
           <p className="mt-2 text-sm text-muted">
-            No products match those filters.
+            {filters.q
+              ? "Check the spelling, try fewer words, or browse a category."
+              : "No products match those filters."}
           </p>
           <div className="mt-6">
             <ButtonLink href="/products" variant="outline">
-              Clear filters
+              Clear search and filters
             </ButtonLink>
           </div>
         </div>

@@ -11,21 +11,37 @@ export const SORT_LABELS: Record<Sort, string> = {
 };
 
 export type ProductFilters = {
+  q?: string;
   category?: string;
   audience?: Audience;
   sort: Sort;
 };
 
 const productFiltersSchema = z.object({
+  q: z.string().max(100).optional().catch(undefined),
   category: z.string().trim().min(1).max(60).optional().catch(undefined),
   audience: z.enum(AUDIENCES).optional().catch(undefined),
   sort: z.enum(SORT_OPTIONS).catch("newest"),
 });
 
+// Search text is free typing, so we clean it before anything else sees it:
+// - % and _ are wildcards in database text matching, so they become spaces
+// - repeated spaces collapse, edges are trimmed, length is capped
+function cleanQuery(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const cleaned = value
+    .replace(/[%_\\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+  return cleaned || undefined;
+}
+
 export function parseProductFilters(
   input: Record<string, unknown>,
 ): ProductFilters {
-  return productFiltersSchema.parse(input);
+  const parsed = productFiltersSchema.parse(input);
+  return { ...parsed, q: cleanQuery(parsed.q) };
 }
 
 // Builds a /products URL from the current filters plus any changes.
@@ -36,6 +52,7 @@ export function productsHref(
 ): string {
   const next = { ...current, ...changes };
   const params = new URLSearchParams();
+  if (next.q) params.set("q", next.q);
   if (next.category) params.set("category", next.category);
   if (next.audience) params.set("audience", next.audience);
   if (next.sort !== "newest") params.set("sort", next.sort);

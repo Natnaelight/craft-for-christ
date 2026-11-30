@@ -87,6 +87,7 @@ model ProductImage {
   url       String
   publicId  String // Cloudinary id, needed to delete or transform later
   alt       String  @default("")
+  color    String? // null = shown for every color 
   position  Int     @default(0)
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)

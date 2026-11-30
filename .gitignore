@@ -46,3 +46,5 @@ next-env.d.ts
 
 # Keep the template, ignore real env files
 !.env.example
+# Original product photos (large; they live in Cloudinary)
+/product-images

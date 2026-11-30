@@ -30,3 +30,25 @@ function sizeRank(size: string): number {
 export function compareSizes(a: string, b: string): number {
   return sizeRank(a) - sizeRank(b) || a.localeCompare(b);
 }
+// ---------- Product photos ----------
+
+export type GalleryImage = {
+  publicId: string; // Cloudinary id
+  alt: string;
+  color: string | null; // null means "shown for every color"
+};
+
+// Which photos to show when a color is selected:
+// 1. that color's own photos, followed by the shared ones
+// 2. if the color has none of its own, only the shared ones
+// 3. if there are none of those either, everything (better than nothing)
+export function imagesForColor<T extends { color: string | null }>(
+  images: T[],
+  color: string | undefined,
+): T[] {
+  const own = images.filter((i) => i.color !== null && i.color === color);
+  const shared = images.filter((i) => i.color === null);
+  if (own.length > 0) return [...own, ...shared];
+  if (shared.length > 0) return shared;
+  return images;
+}
