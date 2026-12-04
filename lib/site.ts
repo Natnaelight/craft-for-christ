@@ -5,6 +5,7 @@ export const site = {
   nav: [
     { label: "Shop", href: "/products" },
     { label: "About", href: "/about" },
+    { label: "FAQ", href: "/faq" },
     { label: "Contact", href: "/contact" },
   ],
 
@@ -50,5 +51,12 @@ export const site = {
       "Craft for Christ is clothing made to be worn on ordinary days: to church, to work, to the market, and everywhere in between.",
       "Each piece carries a quiet message of faith, so what you wear can start a conversation without saying a word.",
     ],
+  },
+  // Fill in what you have. Empty entries are hidden on the Contact page.
+  contact: {
+    email: "craftforchrist@example.com",
+    phone: "+251911123456", // how it should look, e.g. "+251 9XX XXX XXX"
+    whatsapp: "+251911123456", // digits only with country code, e.g. "2519XXXXXXXX"
+    hours: "Monday to Saturday, 9:00 to 18:00", // e.g. "Monday to Saturday, 9:00 to 18:00"
   },
 };
