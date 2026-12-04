@@ -33,7 +33,7 @@ export default function SearchForm({
         maxLength={60}
         autoComplete="off"
         enterKeyHint="search"
-        className="w-full rounded-full border border-border bg-surface py-2.5 pl-4 pr-11 text-sm text-foreground placeholder:text-muted focus:border-primary"
+        className="w-full rounded-full border border-border bg-surface py-2.5 pl-4 pr-11 text-base text-foreground placeholder:text-muted focus:border-primary md:text-sm"
       />
       <button
         type="submit"

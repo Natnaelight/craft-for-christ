@@ -2,6 +2,9 @@ export const site = {
   name: "Craft for Christ",
   tagline: "Wear your faith.",
   description: "Faith-inspired clothing, made for everyday life.",
+  // Browser bar color on phones. Keep equal to --background in globals.css
+  // (metadata cannot read CSS variables, so this is the one color outside that file).
+  themeColor: "#faf7f2",
   nav: [
     { label: "Shop", href: "/products" },
     { label: "About", href: "/about" },

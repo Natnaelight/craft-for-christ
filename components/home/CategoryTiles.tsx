@@ -38,7 +38,7 @@ export default async function CategoryTiles() {
           <Link
             key={a}
             href={`/products?audience=${a}`}
-            className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+            className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
           >
             {AUDIENCE_LABELS[a]}
           </Link>

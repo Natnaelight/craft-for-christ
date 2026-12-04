@@ -22,7 +22,7 @@ export default async function ProductDetail({ params }: Props) {
     .slice(0, 4);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 md:pt-12 lg:pb-12">
       <nav aria-label="Breadcrumb" className="mb-8 text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-2">
           <li>

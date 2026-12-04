@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CloudImage from "@/components/CloudImage";
 import GarmentIcon from "@/components/GarmentIcon";
 import {
@@ -28,6 +28,25 @@ export default function ProductPurchase({
   const [colorName, setColorName] = useState(startColor?.name ?? "");
   const [size, setSize] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  // Is the main "Add to cart" button on screen? If not, phones get a sticky bar.
+  const buyButtonRef = useRef<HTMLButtonElement>(null);
+  const [buyButtonVisible, setBuyButtonVisible] = useState(true);
+
+  useEffect(() => {
+    const el = buyButtonRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setBuyButtonVisible(entry.isIntersecting),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  function scrollToSizes() {
+    document
+      .getElementById("size-picker")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 
   // Everything below is calculated from those values
   const color = colors.find((c) => c.name === colorName);
@@ -167,7 +186,7 @@ export default function ProductPurchase({
                   aria-pressed={isSelected}
                   aria-label={outOfStock ? `${c.name} (sold out)` : c.name}
                   title={c.name}
-                  className={`h-9 w-9 rounded-full border border-border transition-shadow ${
+                  className={`h-10 w-10 rounded-full border border-border transition-shadow ${
                     isSelected
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : ""
@@ -180,7 +199,7 @@ export default function ProductPurchase({
         </div>
 
         {/* Size */}
-        <div className="mt-6">
+        <div id="size-picker" className="mt-6">
           <p className="text-sm font-medium text-foreground">Size</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {sizes.map((s) => {
@@ -195,7 +214,7 @@ export default function ProductPurchase({
                   onClick={() => setSize(s)}
                   aria-pressed={isSelected}
                   aria-label={soldOut ? `${s} (sold out)` : s}
-                  className={`min-w-14 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors ${
+                  className={`min-h-11 min-w-14 rounded-full border px-4 text-sm font-medium transition-colors ${
                     isSelected
                       ? "border-primary bg-primary text-primary-foreground"
                       : soldOut
@@ -215,6 +234,7 @@ export default function ProductPurchase({
 
         {/* Add to cart: connected to a real cart in Phase 3 */}
         <button
+          ref={buyButtonRef}
           type="button"
           disabled={!canBuy}
           className="mt-8 w-full rounded-full bg-primary px-6 py-4 text-sm font-medium tracking-wide text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:min-w-64"
@@ -226,6 +246,33 @@ export default function ProductPurchase({
           <p className="mt-6 text-xs text-muted">SKU: {selected.sku}</p>
         )}
       </div>
+      {/* Sticky buy bar: phones and tablets only, shown when the main button is off-screen */}
+      {!buyButtonVisible && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 backdrop-blur lg:hidden"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        >
+          <div className="mx-auto flex max-w-6xl items-center gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-foreground">
+                {product.name}
+              </p>
+              <p className="text-sm text-muted">
+                {showFrom ? "From " : ""}
+                {formatETB(price)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={canBuy ? undefined : scrollToSizes}
+              disabled={Boolean(size) && !canBuy}
+              className="shrink-0 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {buttonLabel}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

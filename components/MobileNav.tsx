@@ -1,12 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { site } from "@/lib/site";
 import SearchForm from "./SearchForm";
 
 export default function MobileNav() {
   const [open, setOpen] = useState(false);
+
+  // Close the menu when Escape is pressed
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   return (
     <div className="md:hidden">
@@ -15,7 +25,7 @@ export default function MobileNav() {
         onClick={() => setOpen(!open)}
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
-        className="rounded-md p-2 text-foreground"
+        className="rounded-md p-3 text-foreground"
       >
         <svg
           width="24"

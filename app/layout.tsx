@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
@@ -17,7 +17,10 @@ const playfair = Playfair_Display({
   variable: "--font-playfair",
   display: "swap",
 });
-
+export const viewport: Viewport = {
+  themeColor: site.themeColor,
+  viewportFit: "cover",
+};
 export const metadata: Metadata = {
   title: { default: site.name, template: `%s | ${site.name}` },
   description: site.description,
