@@ -1,5 +1,5 @@
 import { getFeaturedProducts } from "@/lib/products";
-import ProductCard from "@/components/ProductCard";
+import ProductGrid from "@/components/ProductGrid";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 export default async function FeaturedProducts() {
@@ -14,10 +14,8 @@ export default async function FeaturedProducts() {
           title="Our favorites"
           action={{ label: "View all", href: "/products" }}
         />
-        <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
+        <div className="mt-8">
+          <ProductGrid products={products} layout="four" />
         </div>
       </div>
     </section>

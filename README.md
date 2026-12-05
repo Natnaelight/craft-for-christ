@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Craft for Christ
 
-## Getting Started
+Online store for a faith-inspired clothing brand. Built with Next.js (App Router),
+TypeScript, Tailwind CSS v4, Prisma 7 with PostgreSQL (Neon), Cloudinary for images,
+and Chapa for payments (planned).
 
-First, run the development server:
+## Getting started
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install Node.js 22 LTS and Git.
+2. `npm install`
+3. Copy `.env.example` to `.env` and fill in every value.
+4. `npx prisma migrate dev` to create the tables, then `npm run db:seed` for sample data.
+5. `npm run dev` and open http://localhost:3000
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Useful commands
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command                 | What it does                                       |
+| ----------------------- | -------------------------------------------------- |
+| `npm run dev`           | Local development server                           |
+| `npm run build`         | Production build (run before every push)           |
+| `npm run lint`          | Code quality checks                                |
+| `npm run db:seed`       | Reset sample products and stock (development only) |
+| `npm run db:studio`     | Visual database browser                            |
+| `npm run images:upload` | Upload photos from `product-images/` to Cloudinary |
+| `npm run test:cart`     | Cart logic tests                                   |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project layout
 
-## Learn More
+- `app/` pages and routes (folders become URLs)
+- `components/` reusable interface pieces
+- `lib/` shared logic: database client, data helpers, validation, cart rules
+- `prisma/` database schema, migrations, seed script
+- `scripts/` one-off command-line scripts
 
-To learn more about Next.js, take a look at the following resources:
+## Rules we follow
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Money is stored in santim (1 ETB = 100 santim), never as decimals.
+- Prices and stock are always checked on the server.
+- Colors come only from `app/globals.css`; copy comes from `lib/site.ts`.
+- Secrets live in `.env` and in Vercel, never in Git.

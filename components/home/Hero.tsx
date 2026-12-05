@@ -2,6 +2,7 @@ import Image from "next/image";
 import { site } from "@/lib/site";
 import ButtonLink from "@/components/ui/ButtonLink";
 import GarmentIcon from "@/components/GarmentIcon";
+import Eyebrow from "@/components/ui/Eyebrow";
 
 // 19 rays fanning out from the sun at the top of the arch
 const RAYS = Array.from({ length: 19 }, (_, i) => {
@@ -20,10 +21,7 @@ export default function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 md:py-20 lg:grid-cols-2 lg:gap-16">
         {/* Words */}
         <div className="motion-safe:animate-fade-up">
-          <p className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.25em] text-muted">
-            <span className="h-px w-8 bg-accent" />
-            {hero.eyebrow}
-          </p>
+          <Eyebrow>{hero.eyebrow}</Eyebrow>
           <h1 className="mt-5 font-heading text-5xl leading-[1.05] text-primary md:text-6xl lg:text-7xl">
             {hero.titleStart}{" "}
             <em className="italic underline decoration-accent decoration-2 underline-offset-[10px]">

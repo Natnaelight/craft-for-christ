@@ -7,7 +7,7 @@ import {
   parseProductFilters,
   productsHref,
 } from "@/lib/validation";
-import ProductCard from "@/components/ProductCard";
+import ProductGrid from "@/components/ProductGrid";
 import SearchForm from "@/components/SearchForm";
 import ButtonLink from "@/components/ui/ButtonLink";
 import FilterChip from "./FilterChip";
@@ -131,11 +131,7 @@ export default async function ProductBrowser({ searchParams }: Props) {
       </div>
 
       {products.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        <ProductGrid products={products} />
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-surface px-6 py-16 text-center">
           <p className="font-heading text-2xl text-primary">

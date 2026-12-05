@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getProducts } from "@/lib/products";
 import { parseSlug } from "@/lib/validation";
-import ProductCard from "@/components/ProductCard";
+import ProductGrid from "@/components/ProductGrid";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProductPurchase from "./ProductPurchase";
 
@@ -57,10 +57,8 @@ export default async function ProductDetail({ params }: Props) {
       {related.length > 0 && (
         <section className="mt-20 border-t border-border pt-14">
           <SectionHeading eyebrow="Keep browsing" title="You may also like" />
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
-            {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
+          <div className="mt-8">
+            <ProductGrid products={related} layout="four" />
           </div>
         </section>
       )}

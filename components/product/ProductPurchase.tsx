@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import CloudImage from "@/components/CloudImage";
 import GarmentIcon from "@/components/GarmentIcon";
+import Eyebrow from "@/components/ui/Eyebrow";
+import { useCart } from "@/components/cart/useCart";
 import {
   AUDIENCE_LABELS,
   LOW_STOCK_THRESHOLD,
   imagesForColor,
 } from "@/lib/catalog";
+import { MAX_LINE_QUANTITY } from "@/lib/cart";
 import { formatETB } from "@/lib/money";
 import type { ProductDetail } from "@/lib/products";
 
@@ -17,6 +20,7 @@ export default function ProductPurchase({
   product: ProductDetail;
 }) {
   const { variants, sizes, colors } = product;
+  const cart = useCart();
 
   // Start on the first color that has something in stock
   const startColor =
@@ -24,10 +28,12 @@ export default function ProductPurchase({
       variants.some((v) => v.color === c.name && v.available > 0),
     ) ?? colors[0];
 
-  // The things that change when the customer clicks
+  // What the customer has chosen on this page
   const [colorName, setColorName] = useState(startColor?.name ?? "");
   const [size, setSize] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [added, setAdded] = useState(false); // true for 2 seconds after adding
+
   // Is the main "Add to cart" button on screen? If not, phones get a sticky bar.
   const buyButtonRef = useRef<HTMLButtonElement>(null);
   const [buyButtonVisible, setBuyButtonVisible] = useState(true);
@@ -42,13 +48,14 @@ export default function ProductPurchase({
     return () => observer.disconnect();
   }, []);
 
-  function scrollToSizes() {
-    document
-      .getElementById("size-picker")
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
+  // Turn "Added to cart" back into "Add to cart" after 2 seconds
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => setAdded(false), 2000);
+    return () => clearTimeout(timer);
+  }, [added]);
 
-  // Everything below is calculated from those values
+  // Everything below is calculated from the values above
   const color = colors.find((c) => c.name === colorName);
   const variantFor = (s: string) =>
     variants.find((v) => v.color === colorName && v.size === s);
@@ -59,7 +66,27 @@ export default function ProductPurchase({
 
   const price = selected?.price ?? product.fromPrice;
   const showFrom = !selected && product.hasPriceRange;
+
+  // Stock and cart limits for the chosen size
   const canBuy = Boolean(selected && selected.available > 0);
+  const inCart = selected
+    ? (cart.lines.find((l) => l.variantId === selected.id)?.quantity ?? 0)
+    : 0;
+  const limit = selected ? Math.min(MAX_LINE_QUANTITY, selected.available) : 0;
+  const atLimit = canBuy && inCart >= limit;
+  const canAdd = canBuy && !atLimit;
+
+  function addToCart() {
+    if (!selected || !canAdd) return;
+    cart.add(selected.id, 1);
+    setAdded(true);
+  }
+
+  function scrollToSizes() {
+    document
+      .getElementById("size-picker")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 
   function chooseColor(name: string) {
     setColorName(name);
@@ -88,9 +115,13 @@ export default function ProductPurchase({
 
   const buttonLabel = !size
     ? "Select a size"
-    : canBuy
-      ? "Add to cart"
-      : "Sold out";
+    : !canBuy
+      ? "Sold out"
+      : added
+        ? "Added to cart"
+        : atLimit
+          ? "Maximum in cart"
+          : "Add to cart";
 
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
@@ -152,10 +183,7 @@ export default function ProductPurchase({
 
       {/* Details and choices */}
       <div>
-        <p className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.25em] text-muted">
-          <span className="h-px w-8 bg-accent" />
-          {product.categoryName}
-        </p>
+        <Eyebrow>{product.categoryName}</Eyebrow>
         <h1 className="mt-3 font-heading text-4xl text-primary md:text-5xl">
           {product.name}
         </h1>
@@ -230,22 +258,32 @@ export default function ProductPurchase({
           <p className={`mt-3 text-sm ${stockClass}`} aria-live="polite">
             {stockText}
           </p>
+          {inCart > 0 && (
+            <p className="mt-1 text-sm text-muted" aria-live="polite">
+              {inCart} in your cart
+            </p>
+          )}
         </div>
 
-        {/* Add to cart: connected to a real cart in Phase 3 */}
+        {/* Add to cart */}
         <button
           ref={buyButtonRef}
           type="button"
-          disabled={!canBuy}
+          onClick={addToCart}
+          disabled={!canAdd}
           className="mt-8 w-full rounded-full bg-primary px-6 py-4 text-sm font-medium tracking-wide text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:min-w-64"
         >
           {buttonLabel}
         </button>
+        <span className="sr-only" aria-live="polite">
+          {added ? "Added to cart" : ""}
+        </span>
 
         {selected && (
           <p className="mt-6 text-xs text-muted">SKU: {selected.sku}</p>
         )}
       </div>
+
       {/* Sticky buy bar: phones and tablets only, shown when the main button is off-screen */}
       {!buyButtonVisible && (
         <div
@@ -264,8 +302,8 @@ export default function ProductPurchase({
             </div>
             <button
               type="button"
-              onClick={canBuy ? undefined : scrollToSizes}
-              disabled={Boolean(size) && !canBuy}
+              onClick={size ? addToCart : scrollToSizes}
+              disabled={Boolean(size) && !canAdd}
               className="shrink-0 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {buttonLabel}

@@ -3,6 +3,7 @@ import { site } from "@/lib/site";
 import Logo from "./Logo";
 import MobileNav from "./MobileNav";
 import SearchForm from "./SearchForm";
+import CartButton from "./cart/CartButton";
 
 export default function Header() {
   return (
@@ -22,11 +23,13 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="hidden w-56 md:block">
-          <SearchForm id="search-desktop" />
+        <div className="flex items-center gap-1">
+          <div className="mr-2 hidden w-56 md:block">
+            <SearchForm id="search-desktop" />
+          </div>
+          <CartButton />
+          <MobileNav />
         </div>
-
-        <MobileNav />
       </div>
     </header>
   );
