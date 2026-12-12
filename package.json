@@ -11,7 +11,10 @@
     "db:test": "tsx scripts/test-db.ts",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "images:upload": "tsx scripts/upload-images.ts"
+    "images:upload": "tsx scripts/upload-images.ts",
+    "test": "npm run test:cart && npm run test:cart-view",
+    "test:cart-view": "tsx scripts/test-cart-view.ts",
+    "test:cart-db": "tsx scripts/test-cart-db.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
