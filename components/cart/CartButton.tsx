@@ -1,17 +1,21 @@
 "use client";
 
 import { useCart } from "./useCart";
+import { useCartDrawer } from "./cart-drawer-context";
 
 export default function CartButton() {
   const { itemCount } = useCart();
+  const { openCart } = useCartDrawer();
 
   return (
     <button
       type="button"
+      onClick={openCart}
+      aria-haspopup="dialog"
       aria-label={
         itemCount > 0
-          ? `Cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`
-          : "Cart, empty"
+          ? `Open cart, ${itemCount} ${itemCount === 1 ? "item" : "items"}`
+          : "Open cart, empty"
       }
       className="relative rounded-md p-3 text-foreground transition-colors hover:text-primary"
     >

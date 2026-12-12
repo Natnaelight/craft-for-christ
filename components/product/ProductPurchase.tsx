@@ -13,6 +13,7 @@ import {
 import { MAX_LINE_QUANTITY } from "@/lib/cart";
 import { formatETB } from "@/lib/money";
 import type { ProductDetail } from "@/lib/products";
+import { useCartDrawer } from "@/components/cart/cart-drawer-context";
 
 export default function ProductPurchase({
   product,
@@ -21,7 +22,7 @@ export default function ProductPurchase({
 }) {
   const { variants, sizes, colors } = product;
   const cart = useCart();
-
+  const { openCart } = useCartDrawer();
   // Start on the first color that has something in stock
   const startColor =
     colors.find((c) =>
@@ -80,6 +81,7 @@ export default function ProductPurchase({
     if (!selected || !canAdd) return;
     cart.add(selected.id, 1);
     setAdded(true);
+    openCart();
   }
 
   function scrollToSizes() {
